@@ -311,12 +311,14 @@ def management_chain() -> dict[str, Any]:
                 "by_status": {
                     "待整编": sum(1 for a in archives if a.get("status") == "待整编"),
                     "整编中": sum(1 for a in archives if a.get("status") == "整编中"),
+                    "待补档": sum(1 for a in archives if a.get("status") == "待补档"),
+                    "已补档": sum(1 for a in archives if a.get("status") == "已补档"),
                     "已审查": sum(1 for a in archives if a.get("status") == "已审查"),
                     "已刊印": sum(1 for a in archives if a.get("status") == "已刊印"),
                     "已归档": sum(1 for a in archives if a.get("status") == "已归档"),
                 },
                 "abnormal": sum(1 for a in archives if a.get("abnormal")),
-                "items": [{"id": a["id"], "整编项目": a.get("整编项目"), "整编年度": a.get("整编年度"), "status": a["status"]} for a in archives],
+                "items": [{"id": a["id"], "整编项目": a.get("整编项目"), "整编年度": a.get("整编年度"), "status": a["status"], "关联申请编号": a.get("关联申请编号"), "补档凭据号": a.get("补档凭据号")} for a in archives],
             },
             {
                 "module": "public_service",

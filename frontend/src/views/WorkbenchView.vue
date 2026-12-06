@@ -15,6 +15,19 @@
       </div>
     </header>
 
+    <RouterLink
+      v-if="meta.key === 'public_service'"
+      to="/retrieval-supplement"
+      class="supplement-entry"
+      data-testid="public-service-supplement-entry"
+    >
+      <div class="supplement-entry-text">
+        <strong>查阅申请待补档办理入口</strong>
+        <span>历史流量查阅 A/B/C：A 已交付留发送号、B 凭整编补档凭据在窗口办理补答、C 继续待核；支持两窗交付对账与回执核实。</span>
+      </div>
+      <span class="supplement-entry-cta">进入待补档办理台 →</span>
+    </RouterLink>
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -192,3 +205,23 @@ async function reload() {
 
 onMounted(reload)
 </script>
+
+<style scoped>
+.supplement-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0 14px;
+  padding: 12px 16px;
+  background: linear-gradient(90deg, #eff6ff, #f0fdf4);
+  border: 1px solid #93c5fd;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #1e3a8a;
+}
+.supplement-entry-text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.supplement-entry-text strong { font-size: 14px; }
+.supplement-entry-cta { flex-shrink: 0; font-weight: 600; color: #1d4ed8; font-size: 13px; }
+.supplement-entry:hover { border-color: var(--brand); box-shadow: 0 4px 14px rgb(29 78 216 / 12%); }
+</style>

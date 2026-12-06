@@ -29,3 +29,6 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 业务动作的附加参数（如查阅待补档的窗口、材料编码、凭据号）；
+    # 通用模块忽略该字段，公众服务的待补档工作流动作用它分派。
+    params: dict[str, Any] = Field(default_factory=dict)

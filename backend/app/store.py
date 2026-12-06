@@ -39,9 +39,34 @@ class Store:
             try:
                 yield
                 db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
+                    "INSERT INTO modules (name, records) VALUES (?,?) "
+                    "ON CONFLICT(name) DO UPDATE SET records=excluded.records",
+                    (module, json.dumps(records, ensure_ascii=False)),
                 )
+            finally:
+                self.active.reset(token)
+
+    @contextmanager
+    def multi_edit(self, *modules: str):
+        """在同一个写事务内加载并回写多个模块的 JSON 记录。
+
+        查阅申请补档凭据需要同时更新 ``retrieval_cases`` 与
+        ``hydrology_archive``，跨模块状态流转必须原子提交，
+        避免“档案已完成补档、凭据却未回传”的中间态。
+        yield 一个 ``{module: records}`` 字典，调用方直接就地修改列表。
+        """
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            snapshots = {module: self.read(db, module) for module in modules}
+            token = self.active.set((db, "__multi__", snapshots))
+            try:
+                yield snapshots
+                for module, records in snapshots.items():
+                    db.execute(
+                        "INSERT INTO modules (name, records) VALUES (?,?) "
+                        "ON CONFLICT(name) DO UPDATE SET records=excluded.records",
+                        (module, json.dumps(records, ensure_ascii=False)),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -59,6 +84,8 @@ class Store:
         active = self.active.get()
         if active:
             db, current, records = active
+            if current == "__multi__":
+                return records.get(module, self.read(db, module))
             return records if module == current else self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
@@ -72,6 +99,10 @@ class Store:
             for key, encoded in db.execute(
                 "SELECT name, records FROM modules ORDER BY name"
             ):
+                # retrieval_cases 是公众服务“查阅申请待补档”的领域聚合，
+                # 不属于 README 约定的 18 个通用业务模块，不计入模块看板。
+                if key not in SEED_ROWS:
+                    continue
                 rows = json.loads(encoded)
                 modules.append(
                     dict(
